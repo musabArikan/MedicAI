@@ -1,317 +1,412 @@
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  Loader2,
+  LogOut,
+  Menu,
+  Sparkles,
+  User,
+  X,
+} from "lucide-react";
 import { assets } from "../assets/assets";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import "../index.css";
-import { useContext, useState } from "react";
 import { AppContext } from "../context/AppContext";
 import AssistantWidget from "./AssistantWidget";
 
+const ADMIN_PANEL_URL =
+  import.meta.env.VITE_ADMIN_URL || "https://medicai-dashboard.onrender.com/";
+
+const NAV_ITEMS = [
+  { to: "/", label: "Home", end: true },
+  { to: "/doctors", label: "All Doctors" },
+  { to: "/about", label: "About" },
+  { to: "/contact", label: "Contact" },
+];
+
 const Navbar = () => {
   const navigate = useNavigate();
-  const { token, setToken, userData } = useContext(AppContext);
-  const [showMenu, setShowMenu] = useState(false);
+  const location = useLocation();
+  const {
+    token,
+    userData,
+    isDemo,
+    authLoading,
+    serverWaking,
+    loginWithDemo,
+    logout,
+  } = useContext(AppContext);
 
-  const logout = () => {
-    setToken(false);
-    localStorage.removeItem("token");
-    setShowMenu(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Close menus on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Close profile dropdown on outside click or Escape
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [profileMenuOpen]);
+
+  const handleLogout = () => {
+    logout();
+    setProfileMenuOpen(false);
+    setMobileMenuOpen(false);
+    navigate("/");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleQuickDemo = async () => {
+    if (demoLoading) return;
+    setDemoLoading(true);
+    await loginWithDemo({ silent: false });
+    setDemoLoading(false);
+    setMobileMenuOpen(false);
+  };
+
+  const isAuthenticated = Boolean(token && userData);
+
   return (
-    <div className="flex items-center sticky bg-white z-30 top-0 justify-between text-sm py-4 pr-4 mb-5 max-sm:h-18 md:px-[10%]">
-      <Link to="/">
-        <img
-          className="w-44 max-sm:w-38 max-h-12 object-cover cursor-pointer"
-          src={assets.logo}
-          alt=""
-        />
-      </Link>
-      <a
-        href="https://medicai-dashboard.onrender.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="md:hidden py-2 px-4 ml-2 rounded-full bg-[#5f6fff] text-white font-semibold shadow hover:bg-blue-700 transition-all cursor-pointer"
-      >
-        Hospital M.
-      </a>
-      <ul className="hidden flex-1 justify-center md:flex items-center gap-5 font-medium">
-        <NavLink
-          to={"/"}
-          onClick={() => {
-            scrollTo(0, 0);
-          }}
-        >
-          <li className="py-1">HOME</li>
-          <hr className="border-none outline-none h-0.5 bg-primary  m-auto hidden" />
-        </NavLink>
-        <NavLink
-          to={"/doctors"}
-          onClick={() => {
-            scrollTo(0, 0);
-          }}
-        >
-          <li className="py-1">ALL DOCTORS</li>
-          <hr className="border-none outline-none h-0.5 bg-primary  m-auto hidden" />
-        </NavLink>
-        <NavLink
-          to={"/about"}
-          onClick={() => {
-            scrollTo(0, 0);
-          }}
-        >
-          <li className="py-1">ABOUT</li>
-          <hr className="border-none outline-none h-0.5 bg-primary  m-auto hidden" />
-        </NavLink>
-        <NavLink
-          to={"/contact"}
-          onClick={() => {
-            scrollTo(0, 0);
-          }}
-        >
-          <li className="py-1">CONTACT</li>
-          <hr className="border-none outline-none h-0.5 bg-primary  m-auto hidden" />
-        </NavLink>
-        <a
-          href="https://medicai-dashboard.onrender.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="py-2 px-4 ml-2 rounded-full bg-[#5f6fff] text-white font-semibold shadow hover:bg-blue-700 transition-all cursor-pointer"
-        >
-          Hospital Management
-        </a>
-      </ul>
-      <div className="flex items-center gap-4">
-        {token && userData ? (
-          <div className="flex max-sm:hidden items-center gap-2 cursor-pointer relative group ">
-            <img
-              src={userData.image}
-              alt=""
-              className=" w-12 h-12 rounded-full  shadow-sm border border-primary  "
-            />
-            <img src={assets.dropdown_icon} alt="" className="w-2.5" />
-            <div className="absolute top-0 right-0 pt-14 text-base font-medium text-white hidden group-hover:block z-10 ">
-              <div className="min-w-52 bg-gradient-to-br from-primary to-blue-400 rounded-2xl shadow-xl flex flex-col gap-2 py-3 px-2 border border-blue-200 animate-fadeIn">
-                <p
-                  onClick={() => navigate("my-appointments")}
-                  className="transition-all duration-200 hover:text-[#5f6fff] hover:bg-white hover:scale-105 cursor-pointer px-5 py-3 rounded-xl border border-transparent hover:border-[#5f6fff]"
-                >
-                  Appointments
-                </p>
-                <p
-                  onClick={() => {
-                    navigate("my-profile");
-                    scrollTo(0, 0);
-                  }}
-                  className="transition-all duration-200 hover:text-[#5f6fff] hover:bg-white hover:scale-105 cursor-pointer px-5 py-3 rounded-xl border border-transparent hover:border-[#5f6fff]"
-                >
-                  Edit Profile
-                </p>
-
-                <NavLink
-                  to={"/"}
-                  onClick={() => {
-                    logout();
-                    scrollTo(0, 0);
-                  }}
-                  className="transition-all duration-200 hover:text-red-500 hover:bg-white hover:scale-105 cursor-pointer px-5 py-3 rounded-xl border border-transparent hover:border-red-400"
-                >
-                  Logout
-                </NavLink>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <button
-            className="bg-primary text-white px-8 py-2 rounded-full font-light  md:block cursor-pointer text-nowrap"
-            onClick={() => {
-              navigate("/login");
-              scrollTo(0, 0);
-            }}
+    <>
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+          {/* Brand Logo */}
+          <Link
+            to="/"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="flex items-center shrink-0"
           >
-            Login
-          </button>
-        )}
+            <img
+              className="w-36 sm:w-40 max-h-11 object-cover"
+              src={assets.logo}
+              alt="Medic AI Home"
+            />
+          </Link>
 
-        {/* ----- Mobile Menu ----- */}
+          {/* Desktop Navigation — Valid Semantic HTML: ul > li > NavLink */}
+          <nav aria-label="Main navigation" className="hidden md:block">
+            <ul className="flex items-center gap-1 lg:gap-2">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    onClick={() =>
+                      window.scrollTo({ top: 0, behavior: "smooth" })
+                    }
+                    className={({ isActive }) =>
+                      `px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                        isActive
+                          ? "text-indigo-600 bg-indigo-50/80"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
+                      }`
+                    }
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        {token && userData ? (
-          <>
-            {/* Mobil profile ve menu icon */}
-            <div
-              className="sm:hidden flex items-center gap-2 cursor-pointer relative"
-              onClick={() => setShowMenu((prev) => !prev)}
+          {/* Desktop Right Controls */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <a
+              href={ADMIN_PANEL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/80 text-indigo-700 text-xs font-semibold transition"
             >
-              <img
-                src={userData.image}
-                alt=""
-                className="w-11 h-11 rounded-full  shadow-sm   border border-primary "
-              />
-              <img
-                src={assets.dropdown_icon}
-                alt=""
-                className={`w-3 transition-transform duration-200 ${
-                  showMenu ? "rotate-180" : ""
-                }`}
-              />
-            </div>
-          </>
-        ) : (
-          ""
-        )}
-        {/* Mobil Menu ve Profile Dropdown */}
-        <div
-          className={`sm:hidden fixed top-0 right-0 left-0 z-30 bg-gradient-to-br from-primary to-blue-400 shadow-2xl transition-all duration-300 ${
-            showMenu
-              ? "h-screen opacity-100"
-              : "h-0 opacity-0 pointer-events-none"
-          } overflow-y-auto border-t-4 border-blue-200 animate-fadeIn`}
-        >
-          <div className="flex max-sm:h-18 items-center justify-between px-6 py-5 border-b border-b-blue-200 bg-white/20 rounded-t-2xl shadow-md">
-            <div className="flex items-center gap-3">
-              <img
-                src={userData?.image}
-                alt="profile"
-                className="w-11 h-11 rounded-full border-2 border-primary bg-white shadow"
-              />
-              <div className="flex gap-5">
-                <span className="font-medium text-base text-white drop-shadow-lg">
-                  {userData?.name}
-                </span>
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Hospital Panel</span>
+            </a>
+
+            {authLoading ? (
+              <div className="w-24 h-9 rounded-full bg-slate-100 animate-pulse" />
+            ) : isAuthenticated ? (
+              <div className="relative" ref={dropdownRef}>
                 <button
-                  onClick={() => {
-                    setShowMenu(false);
-                    navigate("my-profile");
-                    scrollTo(0, 0);
-                  }}
-                  className="text-xs px-3 py-1 border border-white rounded-full bg-white text-primary transition"
-                  title="Edit Profile"
+                  type="button"
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  aria-expanded={profileMenuOpen}
+                  aria-haspopup="menu"
+                  className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-slate-200 hover:border-indigo-300 bg-white shadow-xs transition cursor-pointer"
                 >
-                  Edit Profile
+                  <img
+                    src={userData.image}
+                    alt={userData.name || "User avatar"}
+                    className="w-8 h-8 rounded-full object-cover border border-indigo-100"
+                  />
+                  <span className="hidden sm:inline text-sm font-semibold text-slate-800 max-w-[110px] truncate">
+                    {userData.name}
+                  </span>
+                  {isDemo && (
+                    <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-teal-50 text-teal-700 border border-teal-200">
+                      Demo
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 transition-transform ${
+                      profileMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {profileMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl shadow-slate-200/60 p-2 z-50 animate-fade-in"
+                  >
+                    <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                      <p className="text-sm font-bold text-slate-900 truncate">
+                        {userData.name}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {userData.email}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        navigate("/my-appointments");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer"
+                    >
+                      <CalendarDays className="w-4 h-4" />
+                      <span>My Appointments</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        navigate("/my-profile");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer"
+                    >
+                      <User className="w-4 h-4" />
+                      <span>Edit Profile</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer mt-1 border-t border-slate-100"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate("/login");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+                >
+                  Sign In
                 </button>
               </div>
-            </div>
-            <img
-              onClick={() => {
-                setShowMenu(false);
-                scrollTo(0, 0);
-              }}
-              src={assets.cross_icon}
-              alt="close"
-              className="w-6 cursor-pointer hover:scale-110 transition-transform"
-            />
+            )}
+
+            {/* Mobile Hamburger Button — Always Visible for BOTH Guests and Signed-In Users */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
+            </button>
           </div>
-          <div className="flex flex-col items-center gap-6 py-8">
-            <div className="w-full max-w-xs flex flex-col gap-2 mt-2">
-              <div className="flex justify-center ">
-                <NavLink
-                  onClick={() => {
-                    setShowMenu(false);
-                    scrollTo(0, 0);
-                  }}
-                  to={"/"}
-                  className={({ isActive }) =>
-                    `block px-4 py-2 rounded-xl text-center w-40 font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-white text-primary shadow"
-                        : "text-white hover:bg-white/80 hover:text-[#5f6fff]"
-                    }`
-                  }
-                >
-                  HOME
-                </NavLink>
-              </div>
-              <div className="flex justify-center ">
-                <NavLink
-                  onClick={() => {
-                    setShowMenu(false);
-                    scrollTo(0, 0);
-                  }}
-                  to={"/my-appointments"}
-                  className={({ isActive }) =>
-                    `block px-4 py-2 rounded-xl text-center w-40 font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-white text-primary shadow"
-                        : "text-white hover:bg-white/80 hover:text-[#5f6fff]"
-                    }`
-                  }
-                >
-                  APPOINTMENTS
-                </NavLink>
-              </div>
-              <div className="flex justify-center ">
-                <NavLink
-                  onClick={() => {
-                    setShowMenu(false);
-                    scrollTo(0, 0);
-                  }}
-                  to={"/doctors"}
-                  className={({ isActive }) =>
-                    `block px-4 py-2 rounded-xl text-center w-40 font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-white text-primary shadow"
-                        : "text-white hover:bg-white/80 hover:text-[#5f6fff]"
-                    }`
-                  }
-                >
-                  ALL DOCTORS
-                </NavLink>
-              </div>
-              <div className="flex justify-center ">
-                <NavLink
-                  onClick={() => {
-                    setShowMenu(false);
-                    scrollTo(0, 0);
-                  }}
-                  to={"/about"}
-                  className={({ isActive }) =>
-                    `block px-4 py-2 rounded-xl text-center w-40 font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-white text-primary shadow"
-                        : "text-white hover:bg-white/80 hover:text-[#5f6fff]"
-                    }`
-                  }
-                >
-                  ABOUT
-                </NavLink>
-              </div>
-              <div className="flex justify-center ">
-                <NavLink
-                  onClick={() => {
-                    setShowMenu(false);
-                    scrollTo(0, 0);
-                  }}
-                  to={"/contact"}
-                  className={({ isActive }) =>
-                    `block px-4 py-2 rounded-xl text-center w-40 font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-white text-primary shadow"
-                        : "text-white hover:bg-white/80 hover:text-[#5f6fff]"
-                    }`
-                  }
-                >
-                  CONTACT
-                </NavLink>
-              </div>
-              <div className="flex justify-center mt-4">
-                <NavLink
-                  to={"/"}
-                  onClick={() => {
-                    logout();
-                    scrollTo(0, 0);
-                  }}
-                  className="text-red-400 text-center py-1 cursor-pointer bg-white/50 font-semibold border uppercase rounded-full border-red-300 w-23 hover:bg-red-100 hover:text-red-600 transition"
-                >
-                  Logout
-                </NavLink>
-              </div>
-            </div>
-          </div>
-          <p className="py-5 text-[15px] text-center text-white w-full mt-auto drop-shadow-lg">
-            Copyright 2025 @ Medic AI - All Right Reserved.
-          </p>
         </div>
-      </div>
+
+        {/* Render Cold-Start Informative Banner (shown only if boot fetch > 3s) */}
+        {serverWaking && (
+          <div className="bg-indigo-600 text-white text-xs sm:text-sm py-2 px-4">
+            <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              <span>
+                Connecting to Medic AI server (first load may take a few
+                seconds)...
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Drawer Navigation (Works for Logged-in Users AND Guests) */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-slate-200 bg-white shadow-lg animate-fade-in">
+            <div className="px-4 py-4 space-y-4">
+              {isAuthenticated && (
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <img
+                    src={userData.image}
+                    alt={userData.name || "User"}
+                    className="w-10 h-10 rounded-full object-cover border border-indigo-200"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold text-slate-900 truncate">
+                        {userData.name}
+                      </p>
+                      {isDemo && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-teal-50 text-teal-700 border border-teal-200">
+                          Demo
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 truncate">
+                      {userData.email}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <ul className="space-y-1">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={({ isActive }) =>
+                        `block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                          isActive
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "text-slate-700 hover:bg-slate-50"
+                        }`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
+                {isAuthenticated && (
+                  <>
+                    <li>
+                      <NavLink
+                        to="/my-appointments"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={({ isActive }) =>
+                          `block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                            isActive
+                              ? "bg-indigo-50 text-indigo-700"
+                              : "text-slate-700 hover:bg-slate-50"
+                          }`
+                        }
+                      >
+                        My Appointments
+                      </NavLink>
+                    </li>
+                    <li>
+                      <NavLink
+                        to="/my-profile"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={({ isActive }) =>
+                          `block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                            isActive
+                              ? "bg-indigo-50 text-indigo-700"
+                              : "text-slate-700 hover:bg-slate-50"
+                          }`
+                        }
+                      >
+                        Edit Profile
+                      </NavLink>
+                    </li>
+                  </>
+                )}
+              </ul>
+
+              <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
+                <a
+                  href={ADMIN_PANEL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-sm font-semibold"
+                >
+                  <Building2 className="w-4 h-4" />
+                  <span>Hospital Management Panel</span>
+                </a>
+
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm font-semibold cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign Out</span>
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate("/login");
+                      }}
+                      className="py-2.5 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold cursor-pointer"
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleQuickDemo}
+                      disabled={demoLoading}
+                      className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>{demoLoading ? "..." : "Demo"}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
       <AssistantWidget />
-    </div>
+    </>
   );
 };
 

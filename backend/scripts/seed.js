@@ -22,7 +22,7 @@ const SPECIALTY_BIO_TEMPLATES = {
     (d) =>
       `${d.name} (${d.degree}) has ${d.experience} of specialized experience in clinical dermatology, treating acne, eczema, allergic skin conditions, and guiding long-term skin health routines.`,
     (d) =>
-      `${d.name} is a board-focused dermatologist (${d.degree}) with ${d.experience} in practice, combining modern dermoscopy with personalized treatment plans for acute and chronic skin disorders.`,
+      `${d.name} is a clinical dermatologist (${d.degree}) with ${d.experience} in practice, combining modern dermoscopy with personalized treatment plans for acute and chronic skin disorders.`,
   ],
   Pediatricians: [
     (d) =>
@@ -39,6 +39,8 @@ const SPECIALTY_BIO_TEMPLATES = {
   Gastroenterologist: [
     (d) =>
       `${d.name} (${d.degree}) has ${d.experience} of specialized experience in gastroenterology, focusing on digestive health, acid reflux, irritable bowel conditions, and preventive liver care.`,
+    (d) =>
+      `${d.name} is a gastroenterology specialist (${d.degree}) with ${d.experience} in practice, offering modern diagnostic evaluations and evidence-based care for gastrointestinal disorders.`,
   ],
 };
 
@@ -57,11 +59,11 @@ const hasBrokenCopyPastedBio = (doctor) => {
   const davisMatches = about.match(/Dr\.\s*Davis/gi) || [];
   if (davisMatches.length === 0) return false;
 
-  // Duplicate "Dr. Davis ... Dr. Davis" or wrong doctor name referenced in bio
   const isActuallyDavis = /davis/i.test(String(doctor.name || ""));
   return !isActuallyDavis || davisMatches.length > 1;
 };
 
+// 12 verified Cloudinary portraits (6 male, 6 female; 2 specialists per department)
 const SAMPLE_DOCTORS = [
   {
     name: "Dr. Richard James",
@@ -73,10 +75,26 @@ const SAMPLE_DOCTORS = [
     about:
       "Dr. Richard James (MD, Internal Medicine) brings 6 Years of clinical experience in internal and preventive medicine, focusing on comprehensive primary care, early diagnosis, and personalized chronic condition management.",
     image:
-      "https://ui-avatars.com/api/?name=Richard+James&background=5f6fff&color=fff&size=256",
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211286/drj4idr3kp7zqgr0yion.png",
     address: {
       line1: "Levent Medical Center, Suite 402",
       line2: "Besiktas, Istanbul",
+    },
+  },
+  {
+    name: "Dr. Chloe Evans",
+    email: "chloe.evans@medicai.com",
+    speciality: "General physician",
+    degree: "MD, Family Medicine",
+    experience: "5 Years",
+    fees: 45,
+    about:
+      "Dr. Chloe Evans is an experienced primary care physician (MD, Family Medicine) with 5 Years in practice, dedicated to evidence-based diagnostics, preventive check-ups, and holistic patient follow-up.",
+    image:
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747212133/pvvnbkcfdrjoq4wdmq9e.png",
+    address: {
+      line1: "Kadikoy Primary Care Clinic, Floor 2",
+      line2: "Kadikoy, Istanbul",
     },
   },
   {
@@ -84,15 +102,31 @@ const SAMPLE_DOCTORS = [
     email: "emily.larson@medicai.com",
     speciality: "Gynecologist",
     degree: "MD, OB-GYN",
-    experience: "5 Years",
+    experience: "7 Years",
     fees: 65,
     about:
-      "Dr. Emily Larson (MD, OB-GYN) is a dedicated gynecologist with 5 Years of clinical practice, specializing in women's preventive health, prenatal counseling, and minimally invasive gynecological care.",
+      "Dr. Emily Larson (MD, OB-GYN) is a dedicated gynecologist with 7 Years of clinical practice, specializing in women's preventive health, prenatal counseling, and minimally invasive gynecological care.",
     image:
-      "https://ui-avatars.com/api/?name=Emily+Larson&background=5f6fff&color=fff&size=256",
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747209724/keflgfvol75wmrujjdfh.png",
     address: {
       line1: "Nisantasi Women's Health Clinic",
       line2: "Sisli, Istanbul",
+    },
+  },
+  {
+    name: "Dr. Timothy White",
+    email: "timothy.white@medicai.com",
+    speciality: "Gynecologist",
+    degree: "MD, Obstetrics & Gynecology",
+    experience: "8 Years",
+    fees: 70,
+    about:
+      "Dr. Timothy White brings 8 Years of expertise in obstetrics and gynecology (MD, Obstetrics & Gynecology), offering compassionate care across reproductive health, hormonal balance, and routine screenings.",
+    image:
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211780/b0nokydfcwtz22jhullj.png",
+    address: {
+      line1: "Bakirkoy Maternal Care Pavilion",
+      line2: "Bakirkoy, Istanbul",
     },
   },
   {
@@ -105,10 +139,26 @@ const SAMPLE_DOCTORS = [
     about:
       "Dr. Sarah Patel (MD, Dermatology) has 4 Years of specialized experience in clinical dermatology, treating acne, eczema, allergic skin conditions, and guiding long-term skin health routines.",
     image:
-      "https://ui-avatars.com/api/?name=Sarah+Patel&background=5f6fff&color=fff&size=256",
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211457/o3pzi3wpld90fnyifz3a.png",
     address: {
       line1: "Caddebostan Dermatology Clinic",
       line2: "Kadikoy, Istanbul",
+    },
+  },
+  {
+    name: "Dr. Patrick Harris",
+    email: "patrick.harris@medicai.com",
+    speciality: "Dermatologist",
+    degree: "MD, Clinical Dermatology",
+    experience: "6 Years",
+    fees: 60,
+    about:
+      "Dr. Patrick Harris is a clinical dermatologist (MD, Clinical Dermatology) with 6 Years in practice, combining modern dermoscopy with personalized treatment plans for acute and chronic skin disorders.",
+    image:
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211966/jhzwumulays4tlnytul1.png",
+    address: {
+      line1: "Etiler Skin & Allergy Institute",
+      line2: "Besiktas, Istanbul",
     },
   },
   {
@@ -116,15 +166,31 @@ const SAMPLE_DOCTORS = [
     email: "christopher.lee@medicai.com",
     speciality: "Pediatricians",
     degree: "MD, Pediatrics",
-    experience: "7 Years",
+    experience: "5 Years",
     fees: 55,
     about:
-      "Dr. Christopher Lee (MD, Pediatrics) has 7 Years of experience in pediatric care, supporting infants, children, and adolescents with developmental assessments, immunization guidance, and acute illness treatment.",
+      "Dr. Christopher Lee (MD, Pediatrics) has 5 Years of experience in pediatric care, supporting infants, children, and adolescents with developmental assessments, immunization guidance, and acute illness treatment.",
     image:
-      "https://ui-avatars.com/api/?name=Christopher+Lee&background=5f6fff&color=fff&size=256",
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211382/byburi59ignep5oqyldu.png",
     address: {
       line1: "Acibadem Pediatric Care Wing",
       line2: "Uskudar, Istanbul",
+    },
+  },
+  {
+    name: "Dr. Ava Mitchell",
+    email: "ava.mitchell@medicai.com",
+    speciality: "Pediatricians",
+    degree: "MD, Child Health & Pediatrics",
+    experience: "4 Years",
+    fees: 50,
+    about:
+      "Dr. Ava Mitchell is a compassionate pediatrician (MD, Child Health & Pediatrics) with 4 Years in clinical practice, partnering closely with families on preventive childhood health and growth milestones.",
+    image:
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211838/hey6uhm2up2kc7sxf7ok.png",
+    address: {
+      line1: "Beylikduzu Family & Child Health Center",
+      line2: "Beylikduzu, Istanbul",
     },
   },
   {
@@ -137,10 +203,26 @@ const SAMPLE_DOCTORS = [
     about:
       "Dr. Jennifer Garcia (MD, Neurology) brings 8 Years of experience in clinical neurology, focusing on the evaluation and management of migraines, vertigo, seizure disorders, and peripheral nerve conditions.",
     image:
-      "https://ui-avatars.com/api/?name=Jennifer+Garcia&background=5f6fff&color=fff&size=256",
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747212020/ycm9qyf36btw29vsfpqm.png",
     address: {
       line1: "Atasehir Neuroscience Center",
       line2: "Atasehir, Istanbul",
+    },
+  },
+  {
+    name: "Dr. Andrew Williams",
+    email: "andrew.williams@medicai.com",
+    speciality: "Neurologist",
+    degree: "MD, Clinical Neurology",
+    experience: "10 Years",
+    fees: 85,
+    about:
+      "Dr. Andrew Williams is a neurologist (MD, Clinical Neurology) with 10 Years in practice, dedicated to thorough neurological diagnostics and tailored treatment strategies for headache and movement disorders.",
+    image:
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211598/gsped08zshzcusmrrjdt.png",
+    address: {
+      line1: "Sisli Brain & Spine Clinic, Suite 310",
+      line2: "Sisli, Istanbul",
     },
   },
   {
@@ -148,15 +230,31 @@ const SAMPLE_DOCTORS = [
     email: "daniel.brooks@medicai.com",
     speciality: "Gastroenterologist",
     degree: "MD, Gastroenterology",
-    experience: "6 Years",
+    experience: "7 Years",
     fees: 70,
     about:
-      "Dr. Daniel Brooks (MD, Gastroenterology) has 6 Years of specialized experience in gastroenterology, focusing on digestive health, acid reflux, irritable bowel conditions, and preventive liver care.",
+      "Dr. Daniel Brooks (MD, Gastroenterology) has 7 Years of specialized experience in gastroenterology, focusing on digestive health, acid reflux, irritable bowel conditions, and preventive liver care.",
     image:
-      "https://ui-avatars.com/api/?name=Daniel+Brooks&background=5f6fff&color=fff&size=256",
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747211537/crsbvb75hzko8mpjhkgn.png",
     address: {
       line1: "Etiler Digestive Health Clinic",
       line2: "Besiktas, Istanbul",
+    },
+  },
+  {
+    name: "Dr. Amelia Hill",
+    email: "amelia.hill@medicai.com",
+    speciality: "Gastroenterologist",
+    degree: "MD, Internal Medicine & GI",
+    experience: "5 Years",
+    fees: 65,
+    about:
+      "Dr. Amelia Hill is a gastroenterology specialist (MD, Internal Medicine & GI) with 5 Years in practice, offering modern diagnostic evaluations and evidence-based care for gastrointestinal disorders.",
+    image:
+      "https://res.cloudinary.com/dfbkewhl8/image/upload/v1747212250/lt6eqhaqvqeq3sbtar5x.png",
+    address: {
+      line1: "Suadiye Endoscopy & GI Center",
+      line2: "Kadikoy, Istanbul",
     },
   },
 ];
@@ -247,7 +345,9 @@ const seedDatabase = async () => {
       );
     }
 
-    console.log("Seed script finished safely without deleting any existing data.");
+    console.log(
+      "Seed script finished safely without deleting any existing data."
+    );
   } catch (error) {
     console.error("Seed script failed:", error.message);
     process.exitCode = 1;

@@ -1,216 +1,450 @@
-import { useContext, useState } from "react";
-import { AppContext } from "../context/AppContext";
-import { assets } from "../assets/assets";
+import { useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import axios from "axios";
+import {
+  Camera,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Save,
+  Sparkles,
+  User,
+  X,
+} from "lucide-react";
+import { AppContext } from "../context/AppContext";
+import apiClient, { getApiErrorMessage } from "../api/client";
+
+const toFormState = (user) => ({
+  name: user?.name || "",
+  phone: user?.phone || "",
+  line1: user?.address?.line1 || user?.address?.line || "",
+  line2: user?.address?.line2 || "",
+  gender: user?.gender || "Not Selected",
+  dob: user?.dob && user.dob !== "Not Selected" ? user.dob : "",
+});
+
 const MyProfile = () => {
-  const { userData, setUserData, token, backendUrl, loadUserProfileData } =
-    useContext(AppContext);
+  const navigate = useNavigate();
+  const {
+    userData,
+    setUserData,
+    token,
+    isDemo,
+    authLoading,
+    loadUserProfileData,
+    loginWithDemo,
+  } = useContext(AppContext);
+
   const [isEdit, setIsEdit] = useState(false);
-  const [image, setImage] = useState(false);
-  const updateUserProfileData = async () => {
+  const [formState, setFormState] = useState(() => toFormState(userData));
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  // Sync local form state when userData updates while not editing
+  useEffect(() => {
+    if (userData && !isEdit) {
+      setFormState(toFormState(userData));
+    }
+  }, [userData, isEdit]);
+
+  // Properly create and revoke Blob URL to prevent memory leaks
+  useEffect(() => {
+    if (!imageFile) {
+      setPreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(imageFile);
+    setPreviewUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [imageFile]);
+
+  const handleStartEdit = () => {
+    setFormState(toFormState(userData));
+    setImageFile(null);
+    setIsEdit(true);
+  };
+
+  const handleCancelEdit = () => {
+    setFormState(toFormState(userData));
+    setImageFile(null);
+    setIsEdit(false);
+  };
+
+  const handleSaveProfile = async (event) => {
+    event.preventDefault();
+    if (saving) return;
+
+    if (!formState.name.trim() || !formState.phone.trim()) {
+      toast.warn("Please fill in both your full name and phone number.");
+      return;
+    }
+
+    setSaving(true);
     try {
       const formData = new FormData();
-      formData.append("name", userData.name);
-      formData.append("phone", userData.phone);
-      formData.append("address", JSON.stringify(userData.address));
-      formData.append("gender", userData.gender);
-      formData.append("dob", userData.dob);
-
-      image && formData.append("image", image);
-
-      const { data } = await axios.post(
-        `${backendUrl}/api/user/update-profile`,
-        formData,
-        {
-          headers: { token },
-        }
+      formData.append("name", formState.name.trim());
+      formData.append("phone", formState.phone.trim());
+      formData.append(
+        "address",
+        JSON.stringify({
+          line1: formState.line1.trim(),
+          line2: formState.line2.trim(),
+        })
       );
+      formData.append("gender", formState.gender || "Not Selected");
+      formData.append("dob", formState.dob || "Not Selected");
+
+      if (imageFile) {
+        formData.append("image", imageFile);
+      }
+
+      const { data } = await apiClient.post(
+        "/api/user/update-profile",
+        formData
+      );
+
       if (data.success) {
-        toast.success(data.message);
-        await loadUserProfileData();
+        toast.success(data.message || "Profile updated successfully!");
+        if (data.userData) {
+          setUserData(data.userData);
+        } else {
+          await loadUserProfileData();
+        }
+        setImageFile(null);
         setIsEdit(false);
-        setImage(false);
       } else {
-        toast.error(data.message);
+        toast.error(data.message || "Failed to update profile.");
       }
     } catch (error) {
-      console.log(error);
-      toast.error(error.message);
+      toast.error(getApiErrorMessage(error, "Could not update your profile."));
+    } finally {
+      setSaving(false);
     }
   };
-  return (
-    userData && (
-      <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-lg p-8 mt-8 flex flex-col gap-6 border border-gray-200">
-        {/* Header */}
-        <div className="flex items-center  mb-2">
-          <div>
-            <h2 className="text-2xl font-bold text-primary mb-1">
-              Edit Profile
-            </h2>
-            <p className="text-gray-500 text-sm">
-              Update your personal information
-            </p>
+
+  const handleDemoSignIn = async () => {
+    if (demoLoading) return;
+    setDemoLoading(true);
+    await loginWithDemo({ silent: false });
+    setDemoLoading(false);
+  };
+
+  if (authLoading) {
+    return (
+      <div className="py-10 max-w-2xl mx-auto">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 animate-pulse space-y-6">
+          <div className="w-28 h-28 rounded-full bg-slate-200 mx-auto" />
+          <div className="h-6 w-48 bg-slate-200 rounded mx-auto" />
+          <div className="h-32 bg-slate-100 rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!token || !userData) {
+    return (
+      <div className="py-16">
+        <div className="max-w-md mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+            <User className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-bold text-slate-900">
+            Sign in to view your profile
+          </h1>
+          <p className="text-sm text-slate-500">
+            Update your personal details, contact info, and profile picture.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={handleDemoSignIn}
+              disabled={demoLoading}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer disabled:opacity-60"
+            >
+              {demoLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
+              <span>Demo Account</span>
+            </button>
           </div>
         </div>
-        <hr className="bg-zinc-300 h-[1px] border-none mb-2" />
-        {/* Profile Image & Name */}
-        <div className="flex flex-col items-center gap-2">
+      </div>
+    );
+  }
+
+  return (
+    <div className="py-8 max-w-2xl mx-auto">
+      <form
+        onSubmit={handleSaveProfile}
+        className="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6"
+      >
+        <div className="flex items-start justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold text-slate-900">My Profile</h1>
+              {isDemo && (
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-teal-50 text-teal-700 border border-teal-200">
+                  Demo Account
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Keep your contact and health details up to date for faster visits.
+            </p>
+          </div>
+
+          {!isEdit && (
+            <button
+              type="button"
+              onClick={handleStartEdit}
+              className="px-4 py-2 rounded-xl border border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white text-sm font-semibold transition cursor-pointer shrink-0"
+            >
+              Edit Profile
+            </button>
+          )}
+        </div>
+
+        {/* Avatar & Name */}
+        <div className="flex flex-col items-center gap-3">
           {isEdit ? (
-            <label htmlFor="image" className="relative cursor-pointer group">
+            <label
+              htmlFor="profile-avatar-upload"
+              className="relative cursor-pointer group"
+            >
               <img
-                className="w-32 h-32 rounded-full object-cover border-2 border-primary shadow opacity-80 group-hover:opacity-60 transition"
-                src={image ? URL.createObjectURL(image) : userData.image}
-                alt="Profile Preview"
+                src={previewUrl || userData.image}
+                alt={formState.name || "Profile preview"}
+                className="w-28 h-28 rounded-full object-cover border-2 border-indigo-500 shadow-sm group-hover:opacity-80 transition"
               />
-              <div className="absolute bottom-2 right-2 bg-primary p-2 rounded-full shadow-lg">
-                <img className="w-6" src={assets.upload_icon} alt="Upload" />
-              </div>
+              <span className="absolute bottom-0 right-0 p-2 rounded-full bg-indigo-600 text-white shadow-md">
+                <Camera className="w-4 h-4" />
+              </span>
               <input
-                onChange={(e) => setImage(e.target.files[0])}
+                id="profile-avatar-upload"
                 type="file"
-                id="image"
-                hidden
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={(e) => setImageFile(e.target.files?.[0] || null)}
               />
             </label>
           ) : (
             <img
               src={userData.image}
-              alt=""
-              className="w-32 h-32 rounded-full border-2 border-primary shadow"
+              alt={userData.name || "Patient avatar"}
+              className="w-28 h-28 rounded-full object-cover border-2 border-indigo-200 shadow-sm"
             />
           )}
+
           {isEdit ? (
-            <input
-              type="text"
-              value={userData.name}
-              onChange={(e) =>
-                setUserData((prev) => ({ ...prev, name: e.target.value }))
-              }
-              className="bg-gray-50 text-2xl font-semibold text-center rounded px-3 py-1 mt-2 border border-gray-200 focus:outline-[#5f6fff] w-60"
-              placeholder="Your Name"
-            />
+            <div className="w-full max-w-xs">
+              <label htmlFor="profile-name" className="sr-only">
+                Full Name
+              </label>
+              <input
+                id="profile-name"
+                type="text"
+                autoComplete="name"
+                required
+                value={formState.name}
+                onChange={(e) =>
+                  setFormState((prev) => ({ ...prev, name: e.target.value }))
+                }
+                placeholder="Your Full Name"
+                className="w-full text-center text-lg font-bold bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
           ) : (
-            <p className="font-semibold text-2xl text-neutral-800 mt-2">
+            <h2 className="text-xl font-bold text-slate-900">
               {userData.name}
-            </p>
+            </h2>
           )}
         </div>
-        {/* Contact Info */}
-        <div className="bg-gray-50 rounded-xl p-5 mt-2">
-          <p className="text-primary font-semibold mb-3 tracking-wide">
+
+        {/* Contact Information */}
+        <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 space-y-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
             Contact Information
-          </p>
-          <div className="grid grid-cols-[70px_1fr] gap-y-3 gap-x-2 text-neutral-700">
-            <span className="font-medium  ">Email:</span>
-            <span className="text-blue-500 break-all max-sm:max-w-[180px]">
-              {userData.email}
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-y-3 gap-x-4 text-sm items-center">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600">
+              <Mail className="w-4 h-4 text-slate-400" />
+              Email
             </span>
-            <span className="font-medium">Phone:</span>
+            <span className="text-slate-800 break-all">{userData.email}</span>
+
+            <label
+              htmlFor="profile-phone"
+              className="inline-flex items-center gap-1.5 font-semibold text-slate-600"
+            >
+              <Phone className="w-4 h-4 text-slate-400" />
+              Phone
+            </label>
             {isEdit ? (
               <input
-                type="text"
-                value={userData.phone}
+                id="profile-phone"
+                type="tel"
+                autoComplete="tel"
+                required
+                value={formState.phone}
                 onChange={(e) =>
-                  setUserData((prev) => ({ ...prev, phone: e.target.value }))
+                  setFormState((prev) => ({ ...prev, phone: e.target.value }))
                 }
-                className="bg-white border max-sm:max-w-[180px] border-gray-200 rounded px-2 py-1 focus:outline-[#5f6fff]"
-                placeholder="Phone Number"
+                placeholder="+90 555 000 00 00"
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               />
             ) : (
-              <span className="text-blue-400">{userData.phone}</span>
+              <span className="text-slate-800">{userData.phone}</span>
             )}
-            <span className="font-medium">Address:</span>
+
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 self-start sm:pt-2">
+              <MapPin className="w-4 h-4 text-slate-400" />
+              Address
+            </span>
             {isEdit ? (
-              <div className="flex flex-col gap-1">
+              <div className="space-y-2">
                 <input
                   type="text"
+                  autoComplete="address-line1"
+                  value={formState.line1}
                   onChange={(e) =>
-                    setUserData((prev) => ({
-                      ...prev,
-                      address: { ...prev.address, line1: e.target.value },
-                    }))
+                    setFormState((prev) => ({ ...prev, line1: e.target.value }))
                   }
-                  className="bg-white border max-sm:max-w-[180px] border-gray-200 rounded px-2 py-1 focus:outline-[#5f6fff]"
-                  value={userData.address.line1}
                   placeholder="Address Line 1"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 />
                 <input
                   type="text"
+                  autoComplete="address-line2"
+                  value={formState.line2}
                   onChange={(e) =>
-                    setUserData((prev) => ({
-                      ...prev,
-                      address: { ...prev.address, line2: e.target.value },
-                    }))
+                    setFormState((prev) => ({ ...prev, line2: e.target.value }))
                   }
-                  className="bg-white border max-sm:max-w-[180px] border-gray-200 rounded px-2 py-1 focus:outline-[#5f6fff]"
-                  value={userData.address.line2}
-                  placeholder="Address Line 2"
+                  placeholder="City / District"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             ) : (
-              <span className="text-gray-500">
-                {userData.address.line1} <br /> {userData.address.line2}
+              <span className="text-slate-600">
+                {userData.address?.line1 || userData.address?.line2 ? (
+                  <>
+                    {userData.address?.line1}
+                    {userData.address?.line1 && userData.address?.line2 && (
+                      <br />
+                    )}
+                    {userData.address?.line2}
+                  </>
+                ) : (
+                  <span className="text-slate-400">Not Provided</span>
+                )}
               </span>
             )}
           </div>
         </div>
-        {/* Basic Info */}
-        <div className="bg-gray-50 rounded-xl p-5">
-          <p className="text-primary font-semibold mb-3 tracking-wide">
+
+        {/* Basic Information */}
+        <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 space-y-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-600">
             Basic Information
-          </p>
-          <div className="grid grid-cols-[70px_1fr] gap-y-3 gap-x-2 text-neutral-700">
-            <span className="font-medium">Gender:</span>
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-y-3 gap-x-4 text-sm items-center">
+            <label
+              htmlFor="profile-gender"
+              className="font-semibold text-slate-600"
+            >
+              Gender
+            </label>
             {isEdit ? (
               <select
-                className="bg-white border border-gray-200 rounded px-2 py-1 focus:outline-[#5f6fff] max-w-[120px]"
-                value={userData.gender}
+                id="profile-gender"
+                value={formState.gender}
                 onChange={(e) =>
-                  setUserData((prev) => ({ ...prev, gender: e.target.value }))
+                  setFormState((prev) => ({ ...prev, gender: e.target.value }))
                 }
+                className="w-full max-w-[200px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               >
+                <option value="Not Selected">Not Selected</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
               </select>
             ) : (
-              <span className="text-gray-400">{userData.gender}</span>
+              <span className="text-slate-700">
+                {userData.gender || "Not Selected"}
+              </span>
             )}
-            <span className="font-medium">Birthday:</span>
+
+            <label
+              htmlFor="profile-dob"
+              className="font-semibold text-slate-600"
+            >
+              Birthday
+            </label>
             {isEdit ? (
               <input
+                id="profile-dob"
                 type="date"
+                value={formState.dob}
                 onChange={(e) =>
-                  setUserData((prev) => ({ ...prev, dob: e.target.value }))
+                  setFormState((prev) => ({ ...prev, dob: e.target.value }))
                 }
-                value={userData.dob}
-                className="bg-white border border-gray-200 rounded px-2 py-1 focus:outline-[#5f6fff] max-w-[140px]"
+                className="w-full max-w-[200px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               />
             ) : (
-              <span className="text-gray-400">{userData.dob}</span>
+              <span className="text-slate-700">
+                {userData.dob || "Not Selected"}
+              </span>
             )}
           </div>
         </div>
-        {/* Save/Edit Button */}
-        <div className="flex justify-end mt-6">
-          {isEdit ? (
+
+        {/* Edit Mode Actions */}
+        {isEdit && (
+          <div className="flex items-center justify-end gap-3 pt-2">
             <button
-              className="bg-primary text-white px-8 py-2 rounded-full font-semibold hover:bg-[#5f6fff] transition-all shadow"
-              onClick={updateUserProfileData}
+              type="button"
+              disabled={saving}
+              onClick={handleCancelEdit}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition cursor-pointer disabled:opacity-50"
             >
-              Save Changes
+              <X className="w-4 h-4" />
+              <span>Cancel</span>
             </button>
-          ) : (
             <button
-              className="border border-primary text-primary px-8 py-2 rounded-full font-semibold hover:bg-[#5f6fff]hover:text-white transition-all shadow"
-              onClick={() => setIsEdit(true)}
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition cursor-pointer disabled:cursor-not-allowed"
             >
-              Edit Profile
+              {saving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" />
+                  <span>Save Changes</span>
+                </>
+              )}
             </button>
-          )}
-        </div>
-      </div>
-    )
+          </div>
+        )}
+      </form>
+    </div>
   );
 };
 

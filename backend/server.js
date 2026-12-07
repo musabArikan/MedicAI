@@ -73,15 +73,33 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
-// Health check endpoint
-app.get("/health", (req, res) => {
+// Health check endpoint (supports optional ?db=1 ping to keep Atlas awake)
+app.get("/health", async (req, res) => {
   const dbReady = mongoose.connection.readyState === 1;
-  res.status(dbReady ? 200 : 503).json({
+  const payload = {
     success: true,
-    status: "ok",
+    status: dbReady ? "ok" : "degraded",
     dbReady,
     uptime: process.uptime(),
-  });
+  };
+
+  if (req.query.db === "1" && dbReady && mongoose.connection.db) {
+    try {
+      const start = Date.now();
+      await mongoose.connection.db.admin().ping();
+      payload.dbPingMs = Date.now() - start;
+    } catch (pingError) {
+      return res.status(503).json({
+        success: false,
+        status: "degraded",
+        dbReady: false,
+        message: "Database ping failed",
+        uptime: process.uptime(),
+      });
+    }
+  }
+
+  return res.status(dbReady ? 200 : 503).json(payload);
 });
 
 // API endpoints

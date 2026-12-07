@@ -1,70 +1,107 @@
-import React from "react";
+import { Clock, ShieldCheck, Sparkles } from "lucide-react";
 import { assets } from "../assets/assets";
+
+const VALUE_PILLARS = [
+  {
+    icon: Clock,
+    title: "Efficiency",
+    description:
+      "Streamlined appointment scheduling and instant symptom pre-triage built to fit seamlessly into your daily schedule.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Convenience",
+    description:
+      "Direct access to a curated network of verified healthcare specialists with transparent fees and real-time slot availability.",
+  },
+  {
+    icon: Sparkles,
+    title: "Personalization",
+    description:
+      "Tailored clinical routing, bilingual TR/EN guidance, and visit preparation tips designed around your specific symptoms.",
+  },
+];
 
 const About = () => {
   return (
-    <div>
-      <div className="text-center text-2xl pt-10 text-gray-500">
-        <p>
-          ABOUT <span className="text-gray-700 font-medium">US</span>
-        </p>
+    <div className="py-10 space-y-16">
+      <div className="text-center max-w-2xl mx-auto">
+        <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+          About Medic AI
+        </span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-2">
+          Reimagining How Patients Reach the Right Specialist
+        </h1>
       </div>
 
-      <div className="my-10 flex flex-col md:flex-row gap-12 ">
-        <img className="w-full max-w-[360px]" src={assets.about_image} alt="" />
-        <div className="flex flex-col justify-center gap-6 md:w-2/4 text-sm text-gray-600">
+      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-10 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        <div className="md:col-span-5">
+          <img
+            className="w-full rounded-2xl object-cover shadow-sm"
+            src={assets.about_image}
+            alt="Medic AI physicians collaborating on digital patient care"
+          />
+        </div>
+
+        <div className="md:col-span-7 space-y-5 text-sm text-slate-600 leading-relaxed">
           <p>
-            Welcome to Medic AI, your trusted partner in managing your
-            healthcare needs conveniently and efficiently. At Medic AI, we
-            understand the challenges individuals face when it comes to
-            scheduling doctor appointments and managing their health records.
+            Welcome to{" "}
+            <strong className="text-slate-900">Medic AI</strong>, your trusted
+            digital partner for navigating healthcare quickly and confidently.
+            We understand how overwhelming it can be to identify the right
+            medical department and secure a timely appointment.
           </p>
           <p>
-            Medic AI is committed to excellence in healthcare technology. We
-            continuously strive to enhance our platform, integrating the latest
-            advancements to improve user experience and deliver superior
-            service. Whether you're booking your first appointment or managing
-            ongoing care, Medic AI is here to support you every step of the way.
+            By combining structured AI clinical triage with real-time specialist
+            calendars, Medic AI bridges the gap between first symptoms and
+            confirmed care—whether you are booking your first check-up or
+            coordinating ongoing visits.
           </p>
-          <b className="text-gray-800">Our Vision</b>
-          <p>
-            Our vision at Medic AI is to create a seamless healthcare experience
-            for every user. We aim to bridge the gap between patients and
-            healthcare providers, making it easier for you to access the care
-            you need, when you need it.
-          </p>
+          <div className="pt-2">
+            <h2 className="text-base font-bold text-slate-900 mb-1.5">
+              Our Vision
+            </h2>
+            <p>
+              Our vision is to build a frictionless, trustworthy healthcare
+              journey for every patient—empowering informed decisions, safety-first
+              urgency routing, and effortless clinic coordination.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="text-xl my-4 ">
-        <p>
-          WHY <span className="text-gray-700 font-semibold">CHOOSE US</span>
-        </p>
-      </div>
+      <section className="space-y-6">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-teal-600">
+            Our Standard
+          </span>
+          <h2 className="text-2xl font-bold text-slate-900 mt-1">
+            Why Choose Medic AI
+          </h2>
+        </div>
 
-      <div className="flex flex-col md:flex-row mb-20">
-        <div className="border border-gray-200 px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-[#5f6fff] hover:text-white transition-all duration-300 text-gray-600 cursor-pointer">
-          <b>EFFICIENCY:</b>
-          <p>
-            Streamlined appointment scheduling that fits into your busy
-            lifestyle.
-          </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {VALUE_PILLARS.map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <div
+                key={pillar.title}
+                className="bg-white border border-slate-200/80 rounded-2xl p-7 space-y-3 shadow-xs"
+              >
+                <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {pillar.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {pillar.description}
+                </p>
+              </div>
+            );
+          })}
         </div>
-        <div className="border border-gray-200 px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-[#5f6fff] hover:text-white transition-all duration-300 text-gray-600 cursor-pointer">
-          <b>CONVENIENCE:</b>
-          <p>
-            Access to a network of trusted healthcare professionals in your
-            area.
-          </p>
-        </div>
-        <div className="border border-gray-200 px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-[#5f6fff] hover:text-white transition-all duration-300 text-gray-600 cursor-pointer">
-          <b>PERSONALIZATION:</b>
-          <p>
-            Tailored recommendations and reminders to help you stay on top of
-            your health.
-          </p>
-        </div>
-      </div>
+      </section>
     </div>
   );
 };
