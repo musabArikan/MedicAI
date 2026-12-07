@@ -10,11 +10,17 @@ const appointmentSchema = new mongoose.Schema({
   amount: { type: Number, required: true },
   date: { type: Number, required: true },
   cancelled: { type: Boolean, default: false },
-  payment: { type: String, default: false },
+  payment: { type: Boolean, default: false },
+  paidAt: { type: Date, default: null },
+  transactionId: { type: String, default: null },
   isCompleted: { type: Boolean, default: false },
 });
 
+appointmentSchema.index({ docId: 1, slotDate: 1 });
+appointmentSchema.index({ userId: 1, date: -1 });
+
 const appointmentModel =
-  mongoose.model.appointment ||
+  mongoose.models.appointments ||
   mongoose.model("appointments", appointmentSchema);
+
 export default appointmentModel;

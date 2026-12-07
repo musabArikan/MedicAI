@@ -21,5 +21,5 @@ const doctorSchema = new mongoose.Schema(
 );
 
 const doctorModel =
-  mongoose.model.doctor || mongoose.model("Doctor", doctorSchema);
+  mongoose.models.Doctor || mongoose.model("Doctor", doctorSchema);
 export default doctorModel;

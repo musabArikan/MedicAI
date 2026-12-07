@@ -1,23 +1,48 @@
 import jwt from "jsonwebtoken";
 
+const extractToken = (req, headerKey) => {
+  const customToken = req.headers[headerKey];
+  if (customToken) return customToken;
+
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return null;
+};
+
 const authUser = async (req, res, next) => {
   try {
-    const { token } = req.headers;
+    const token = extractToken(req, "token");
     if (!token) {
-      return res.json({
+      return res.status(401).json({
         success: false,
-        message: "No Authorized Login Again",
+        message: "Not authorized. Please login again.",
       });
     }
-    const token_decode = jwt.verify(token, process.env.JWT_SECRET);
-    req.userId = token_decode.id;
 
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (
+      !decoded ||
+      typeof decoded !== "object" ||
+      !decoded.id ||
+      (decoded.role && decoded.role !== "user")
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Not authorized. Please login again.",
+      });
+    }
+
+    req.userId = decoded.id;
     next();
   } catch (error) {
-    console.log(error);
-    res.json({
+    return res.status(401).json({
       success: false,
-      message: error.message,
+      message:
+        error.name === "TokenExpiredError"
+          ? "Session expired. Please login again."
+          : "Invalid authorization token.",
     });
   }
 };
