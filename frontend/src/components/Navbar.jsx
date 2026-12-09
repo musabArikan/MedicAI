@@ -98,7 +98,7 @@ const Navbar = () => {
           <Link
             to="/"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="flex items-center shrink-0"
+            className="flex items-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 rounded-xl"
           >
             <img
               className="w-36 sm:w-40 max-h-11 object-cover"
